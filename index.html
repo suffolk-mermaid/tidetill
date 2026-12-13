@@ -1362,7 +1362,11 @@ A.exportMenu = () => offerFile("tidetill-products.csv", ["Name,Category,Price,Co
 A.exportTx = () => offerFile("tidetill-sales.csv", ["Date,Time,Order,Status,Payment,Paid,Customer,Salesperson,Items,Subtotal,Discount,Coupon,Total", ...allOrders().map(o => [o.day, hm(o.createdAt), o.num, STATUS[o.status] || o.status, o.payment || "unpaid", o.paid ? "yes" : "no", o.customerName || "", o.staff || "", o.items.map(i => i.qty + "x " + i.name).join("; "), o.subtotal ?? o.total, o.discount || 0, o.coupon || "", o.total].map(csvCell).join(","))].join("\n"));
 
 /* ================= start ================= */
-if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { r.update().catch(() => {}); setInterval(() => r.update().catch(() => {}), 10 * 60000); }).catch(() => {});
+}
 window.addEventListener("online", () => { if (cur === "settings") route(); }); window.addEventListener("offline", () => { if (cur === "settings") route(); });
 setTimeout(() => { const lb = ls.get("lastBackup", 0); if (allOrders().length > 20 && Date.now() - lb > 7 * 864e5) banner("It's been over a week since your last backup — Settings → Save backup file."); }, 3000);
 route();
