@@ -581,7 +581,7 @@ function receiptText(o){
   if (s.receiptFooter) { L.push(""); L.push(s.receiptFooter); }
   return L.join("\n");
 }
-const statusTag = o => o.status === "void" ? `<span class="tag red">Cancelled</span>` : inKitchen(o) ? `<span class="tag amber">${STATUS[o.status]}</span>` : o.status === "ready" ? `<span class="otm zg">🔔 Ready to serve</span>` : "";
+const statusTag = o => o.status === "void" ? `<span class="tag red">Cancelled</span>` : inKitchen(o) ? `<span class="tag amber">${STATUS[o.status]}</span>` : o.status === "ready" ? `<span class="otm zg">🔔 Ready</span>` : "";
 const payTag = o => !o.payment ? `<span class="tag red">Unpaid</span>` : o.payment === "later" ? `<span class="tag ${o.paid ? "" : "amber"}">${o.paid ? "Account · settled" : "Pay later"}</span>` : `<span class="tag grey">${o.payment === "card" ? "Card" : "Cash"}</span>`;
 function kTag(o){
   if (inKitchen(o) && o.day === dayKey(Date.now())) { const z = zoneOf(o, Date.now()); return `<span class="otm ${z.cls}" data-chip="${esc(o.id)}">⏱ <span data-tick="${esc(o.id)}">${z.label}</span> · ${z.target} min</span>`; }
@@ -593,7 +593,7 @@ function orderRow(o){
   const desc = o.items.map(i => i.qty + "x " + i.name).join(" ");
   return `<div class="row click" data-act="orderDetail" data-id="${esc(o.id)}" style="${o.status === "void" ? "opacity:.5" : ""}">
     <div class="mn"><b style="${o.status === "void" ? "text-decoration:line-through" : ""}">${gbp(o.total)}${o.source === "phone" ? " 📞" : o.source === "whatsapp" ? " 💬" : ""}</b>${payTag(o)}${kTag(o) || statusTag(o)}<div class="sub">${o.items.length > 2 ? o.items.length + " items: " : ""}${esc(desc)}${o.customerName ? " · " + esc(o.customerName) : ""}</div></div>
-    <div class="rt">${hm(o.createdAt)}<br>#${o.num} · ${esc(staffName(o))}</div>${isOpen(o) ? `<button class="btn sm" data-act="payRow" data-id="${esc(o.id)}">Take payment</button>` : o.status === "ready" ? `<button class="btn sm" data-act="handOver" data-id="${esc(o.id)}">Handed over ✓</button>` : ""}</div>`;
+    <div class="rt">${hm(o.createdAt)}<br>#${o.num} · ${esc(staffName(o))}</div>${isOpen(o) ? `<button class="btn" style="padding:11px 18px;font-size:16px" data-act="payRow" data-id="${esc(o.id)}">Next ›</button>` : o.status === "ready" ? `<button class="btn sm" data-act="handOver" data-id="${esc(o.id)}">Handed over ✓</button>` : ""}</div>`;
 }
 let olderCache = {};
 function findOrder(id){ return allOrders().find(o => o.id === id) || Object.values(olderCache).flat().find(o => o.id === id); }
@@ -610,7 +610,7 @@ A.orderDetail = el => {
       ${o.status !== "void" ? `<button class="btn red left" data-act="voidOrder">Cancel order</button>` : `<button class="btn sec left" data-act="unvoidOrder">Restore order</button>`}
       <button class="btn sec" data-act="copy" data-src="rcpt">Copy receipt</button>
       ${wa ? `<a class="btn sec" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
-      ${isOpen(o) ? `<button class="btn" data-act="chargeOpen">Charge ${gbp(o.total)}</button>` : ""}
+      ${isOpen(o) ? `<button class="btn" data-act="chargeOpen">Next › ${gbp(o.total)}</button>` : ""}
     </div>`, true);
 };
 CH.orderStatus = el => { const id = modalCtx.order; patchOrder(id, { status: el.value, statusAt: Date.now() }); toast("Status: " + STATUS[el.value]); };
@@ -639,7 +639,7 @@ function renderPay(){
   const kitchenItems = pay.items.some(i => i.kitchen !== false);
   const opts = [...new Set([Math.ceil(total), Math.ceil(total / 5) * 5, Math.ceil(total / 10) * 10, 20, 50].filter(v => v >= total && v > 0))].slice(0, 4);
   const activeCoupons = D.coupons.filter(c => c.active !== false);
-  const goLabel = pay.existing ? `Take payment · ${gbp(total)}` : (kitchenItems ? `Charge & send to kitchen` : `Complete sale`);
+  const goLabel = pay.existing ? `Complete · ${gbp(total)}` : (kitchenItems ? `Charge & send to kitchen` : `Complete sale`);
   openModal(`<h3>Payment <span style="font-size:14px;color:var(--mute)">${pay.existing ? "Order #" + pay.existing.num : "Order #" + nextNum()}</span></h3>
     <div class="sumline"><span>Subtotal</span><span>${gbp(pay.subtotal)}</span></div>
     ${disc ? `<div class="sumline" style="color:var(--coral-d)"><span>Discount${pay.coupon ? " (" + esc(pay.coupon.code) + ")" : ""}</span><span>-${gbp(disc)}</span></div>` : ""}
@@ -747,7 +747,7 @@ V.home = { title: "Home",
         <a class="btn full" style="margin-top:10px" href="#products" data-act="goStock">Manage stock</a></div></div>
       <div class="card"><h3><span>Open orders</span><a href="#orders" style="font-size:14px">See all</a></h3>
         ${open.length ? open.slice(0, 4).map(orderRow).join("") : `<div class="body"><div class="prodbox" style="justify-content:space-between"><span style="font-weight:800">No open orders</span><a class="btn" href="#checkout">+ Log sale</a></div>
-        <p style="text-align:center;color:var(--slate);font-weight:600;font-size:14px;margin:12px 0 0">Phone or WhatsApp order? Pick 📞 or 💬 in the basket, then “Send to kitchen · pay on collection”. Take payment here when they arrive.</p></div>`}</div>
+        <p style="text-align:center;color:var(--slate);font-weight:600;font-size:14px;margin:12px 0 0">Tap “Save order” at the till and it goes straight to the kitchen. When the customer collects, open Orders and tap “Next ›” to take payment.</p></div>`}</div>
       <div class="grid2">
         <a class="stat" href="#customers" style="text-decoration:none;color:inherit"><div class="l">Customers</div><div class="v">${D.customers.length}</div><div class="s">${owed ? "Owed to you: " + mask(owed) : "Pay later / credit control"}</div></a>
         <a class="stat" href="#catalog" style="text-decoration:none;color:inherit"><div class="l">Online catalog</div><div class="v" style="font-size:18px;margin-top:8px">${S().catalogOn ? "Live ✓" : "Off"}</div><div class="s">Share your menu</div></a>
@@ -784,8 +784,7 @@ V.checkout = { title: "Checkout",
         <input class="inp" id="bkName" placeholder="Name for order (shows on kitchen ticket)" maxlength="30" data-in="bkName">
         <input class="inp" id="bkNote" placeholder="Note for kitchen (optional)" maxlength="120" data-in="bkNote">
         <div class="tot"><span>Total</span><span id="bkTot">£0.00</span></div>
-        <div class="seg src" id="bkSrc"><button data-act="src" data-s="walkin">🚶 Walk-in</button><button data-act="src" data-s="phone">📞 Phone</button><button data-act="src" data-s="whatsapp">💬 WhatsApp</button></div>
-        <div class="two" id="bkBtns"><button class="btn sec" data-act="saveOpen" id="bkOpen">Pay on collection</button><button class="btn" data-act="charge" id="bkCharge">Charge</button></div>
+        <button class="btn full" data-act="saveOpen" id="bkOpen" style="padding:15px;font-size:17px">Save order</button>
       </div>
     </aside></div>`,
   init(){ $("#bkNote").value = cart.note; $("#bkName").value = cart.name; $("#coQ").addEventListener("keydown", e => { if (e.key === "Enter") coEnter(); }); },
@@ -826,13 +825,8 @@ function renderBasket(){
   $("#lines").innerHTML = cart.lines.length ? cart.lines.map((l, i) => `<div class="line"><div class="nm"><b>${esc(l.name)}</b>${l.note ? `<div class="note">↳ ${esc(l.note)}</div>` : ""}<button class="lk" data-act="lineNote" data-i="${i}">${l.note ? "Edit note" : "+ Note"}</button></div>
     <div class="qty"><button data-act="lineDec" data-i="${i}">−</button><span>${l.qty}</span><button data-act="lineInc" data-i="${i}">+</button></div><div class="la">${gbp(l.price * l.qty)}</div></div>`).join("") : `<div class="empty">Tap products to add them</div>`;
   $("#bkTot").textContent = gbp(tot);
-  $("#bkCharge").disabled = $("#bkOpen").disabled = !n;
-  const remote = (cart.source || "walkin") !== "walkin";
-  document.querySelectorAll("#bkSrc button").forEach(b => b.classList.toggle("on", b.dataset.s === (cart.source || "walkin")));
-  $("#bkCharge").textContent = remote ? (n ? "Charge now " + gbp(tot) : "Charge now") : (n ? "Charge " + gbp(tot) : "Charge");
-  $("#bkOpen").textContent = remote ? "Send to kitchen · pay on collection" : "Pay on collection";
-  $("#bkOpen").className = "btn" + (remote ? "" : " sec"); $("#bkCharge").className = "btn" + (remote ? " sec" : "");
-  $("#bkBtns").style.gridTemplateColumns = remote ? "1.5fr 1fr" : "1fr 1.4fr";
+  $("#bkOpen").disabled = !n;
+  $("#bkOpen").textContent = n ? "Save order · " + gbp(tot) : "Save order";
   const cb = $("#cartBtn"); cb.classList.toggle("has", !!n); cb.textContent = n ? `${n} item${n === 1 ? "" : "s"} · ${gbp(tot)}` : "No item";
 }
 A.cat = el => { catSel = el.dataset.c; if ($("#coQ")) $("#coQ").value = ""; renderCats(); renderTiles(); };
@@ -855,18 +849,18 @@ A.charge = () => { if (cart.lines.length) openPay(); };
 A.saveOpen = async () => {
   if (!cart.lines.length) return;
   const o = newOrderFromCart(Date.now(), {});
-  if (await putOrder(o)) { adjustStock(o.items, 1); clearCart(); ["bkName","bkNote"].forEach(id => { const x = $("#" + id); if (x) x.value = ""; }); refresh(); placedScreen(o); }
+  if (await putOrder(o)) { adjustStock(o.items, 1); clearCart(); ["bkName","bkNote"].forEach(id => { const x = $("#" + id); if (x) x.value = ""; }); refresh(); toast(`✓ Order #${o.num} saved — sent to the kitchen`); }
 };
 function placedScreen(o){
   const src = { phone: "📞 Phone order", whatsapp: "💬 WhatsApp order" }[o.source] || "";
   const chip = (t, c) => `<div class="tag ${c}" style="font-size:15px;padding:6px 14px;margin:0">${t}</div>`;
-  const payLine = !o.payment ? chip("To pay on collection", "amber") : o.payment === "later" ? chip(`On ${esc(o.customerName || "customer")}'s account`, "amber") : chip(`Paid by ${o.payment === "card" ? "card" : "cash"}${o.payment === "cash" && o.cashGiven > o.total ? " · change " + gbp(o.cashGiven - o.total) : ""}`, "");
+  const payLine = !o.payment ? chip("Not paid yet", "amber") : o.payment === "later" ? chip(`On ${esc(o.customerName || "customer")}'s account`, "amber") : chip(`Paid by ${o.payment === "card" ? "card" : "cash"}${o.payment === "cash" && o.cashGiven > o.total ? " · change " + gbp(o.cashGiven - o.total) : ""}`, "");
   openModal(`<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px 0 4px">
     <div style="width:76px;height:76px;border-radius:50%;background:#e8f3e8;color:#2e7d32;font-size:42px;font-weight:900;display:flex;align-items:center;justify-content:center">✓</div>
-    <div style="font-size:22px;font-weight:900">Order #${o.num} placed</div>
+    <div style="font-size:22px;font-weight:900">Order #${o.num} saved</div>
     <div style="font-size:34px;font-weight:900">${gbp(o.total)}</div>${payLine}
     <div style="color:var(--slate);font-weight:700">${src ? src + " · " : ""}${o.customerName ? esc(o.customerName) + " · " : ""}${o.status === "new" ? "Sent to the kitchen 🍳" : "No cooking needed"}</div></div>
-    <div class="btns" style="flex-wrap:nowrap"><button class="btn sec" style="flex:1" data-act="orderDetail" data-id="${esc(o.id)}">Receipt</button><button class="btn" style="flex:1.5" data-act="close">Start a new sale</button></div>`);
+    <div class="btns" style="flex-wrap:nowrap">${!o.payment ? `<button class="btn sec" style="flex:1" data-act="payRow" data-id="${esc(o.id)}">Take payment now</button>` : `<button class="btn sec" style="flex:1" data-act="orderDetail" data-id="${esc(o.id)}">Receipt</button>`}<button class="btn" style="flex:1.5" data-act="close">Start a new sale</button></div>`);
 }
 A.payCollect = () => { closeModal(); A.saveOpen(); };
 A.payRow = el => { const o = findOrder(el.dataset.id); if (o) { modalCtx.order = o.id; openPay({ existing: o }); } };
@@ -902,7 +896,7 @@ V.kitchen = { title: "Kitchen Board",
   update(){
     const now = Date.now(), act = activeKitchen().sort((a,b) => a.createdAt - b.createdAt), stale = staleKitchen();
     const tk = o => { const z = zoneOf(o, now), items = o.items.slice().sort((a,b) => (b.kitchen !== false) - (a.kitchen !== false));
-      return `<div class="tk"><div class="hd ${z.cls}" style="flex-wrap:wrap;row-gap:4px"><span class="no" style="flex:1">#${o.num}</span><span class="tm" data-tick="${esc(o.id)}">${z.label}</span><div style="flex-basis:100%;display:flex;align-items:center;gap:8px;min-width:0"><span class="who">${o.source === "phone" ? "📞 " : o.source === "whatsapp" ? "💬 " : ""}${esc(o.customerName || (o.source === "phone" ? "Phone order" : o.source === "whatsapp" ? "WhatsApp order" : "Walk-in"))}${!o.payment ? " · UNPAID" : ""}</span><span class="tg">Target ${z.target} min</span></div></div>
+      return `<div class="tk"><div class="hd ${z.cls}" style="flex-wrap:wrap;row-gap:4px"><span class="no" style="flex:1">#${o.num}</span><span class="tm" data-tick="${esc(o.id)}">${z.label}</span><div style="flex-basis:100%;display:flex;align-items:center;gap:8px;min-width:0"><span class="who">${o.source === "phone" ? "📞 " : o.source === "whatsapp" ? "💬 " : ""}${esc(o.customerName || (o.source === "phone" ? "Phone order" : o.source === "whatsapp" ? "WhatsApp order" : "Walk-in"))}</span><span class="tg">Target ${z.target} min</span></div></div>
         <div class="tbar"><i class="${z.cls}" data-tbar="${esc(o.id)}" style="width:${Math.min(100, z.pct)}%"></i></div>
         <ul>${items.map(i => `<li class="${i.kitchen === false ? "nk" : ""}"><span class="x">${i.qty}×</span><span>${esc(i.name)}${partsOf(i) && i.kitchen !== false ? `<span class="pt">${partsOf(i).map(pt => ((pt.qty || 1) * i.qty) + " " + esc(pt.name)).join(" + ")}</span>` : ""}${i.note ? `<span class="nt">↳ ${esc(i.note)}</span>` : ""}</span></li>`).join("")}</ul>
         ${o.note ? `<div class="onote">📝 ${esc(o.note)}</div>` : ""}
@@ -931,7 +925,7 @@ let wakeLock = null;
 async function keepAwake(){ try { if (cur === "kitchen" && navigator.wakeLock && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
 A.kAdv = el => { const o = findOrder(el.dataset.id); if (!o) return; const now = Date.now(), prep = Math.round((now - o.createdAt) / 6000) / 10;
-  el.disabled = true; el.textContent = "…"; patchOrder(o.id, { status: "ready", statusAt: now, readyAt: now, prepMins: prep, onTime: prep <= targetMins(o) }); };
+  el.disabled = true; el.textContent = "…"; patchOrder(o.id, { status: o.payment ? "done" : "ready", statusAt: now, readyAt: now, prepMins: prep, onTime: prep <= targetMins(o) }); };
 A.handOver = el => { const o = findOrder(el.dataset.id); if (!o) return; el.disabled = true; patchOrder(o.id, { status: "done", statusAt: Date.now() }); toast(`#${o.num} handed over ✓`); };
 A.clearStale = async () => { const l = staleKitchen(); for (const o of l) await patchOrder(o.id, { status: "done", statusAt: o.createdAt }); toast(`Cleared ${l.length} old order${l.length === 1 ? "" : "s"}`); };
 A.recall = () => { const last = todayOrders().filter(o => (o.status === "done" || o.status === "ready") && o.items.some(i => i.kitchen !== false)).sort((a,b) => (b.statusAt || 0) - (a.statusAt || 0))[0]; if (!last) { toast("Nothing to recall"); return; } patchOrder(last.id, { status: "new", statusAt: Date.now(), prepMins: null, onTime: null }); toast(`#${last.num} is back on the board`); };
@@ -964,19 +958,19 @@ setInterval(() => { if (["kitchen","checkout","orders","transactions","home"].in
 setInterval(() => { if (cur === "kitchen") V.kitchen.update(); else if (cur === "checkout") renderLive(); else if (cur === "home") V.home.update(); }, 30000);
 
 /* ---------- ORDERS ---------- */
-let ordTab = "ready", ordStaff = "", ordQ = "";
+let ordTab = "open", ordStaff = "", ordQ = "";
 V.orders = { title: "Orders",
   actions: () => `<a class="ib teal" href="#checkout" aria-label="New order">${ico("plus")}</a>`,
   shell: () => `<div class="tabs" id="ordTabs"></div><div class="searchbox">${ico("search").replace("<svg", '<svg width="20" height="20" style="stroke:#6c7a89;fill:none;stroke-width:2"')}<input placeholder="Item, customer or order number" data-in="ordQ" value="${esc(ordQ)}"><select class="inp" style="padding:6px 8px;${(S().staff || []).length ? "" : "display:none"}" data-ch="ordStaff"><option value="">All salespeople</option>${(S().staff || []).map(s => `<option ${s === ordStaff ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div><div id="ordList"></div><div id="ordFoot" style="position:sticky;bottom:0;background:var(--navy);color:#fff;padding:12px 16px;font-weight:800"></div>`,
   update(){
-    const all = allOrders(), tabs = { ready: ["🔔 Ready to serve", all.filter(o => o.status === "ready")], open: ["To pay", all.filter(isOpen)], kitchen: ["In kitchen", all.filter(inKitchen)], later: ["Pay later", D.unpaid.filter(o => o.payment === "later" && o.status !== "void")], all: ["All", all] };
+    const all = allOrders(), tabs = { open: ["Open orders", all.filter(o => o.status !== "void" && (isOpen(o) || inKitchen(o) || o.status === "ready")).sort((a,b) => a.createdAt - b.createdAt)], all: ["All orders", all] };
     $("#ordTabs").innerHTML = Object.entries(tabs).map(([k, [l, arr]]) => `<button class="${ordTab === k ? "on" : ""}" data-act="ordTab" data-t="${k}">${l}${k !== "all" ? ` (${arr.length})` : ""}</button>`).join("");
     let l = tabs[ordTab][1];
     if (ordStaff) l = l.filter(o => o.staff === ordStaff);
     if (ordQ) { const q = ordQ.toLowerCase(); l = l.filter(o => String(o.num) === q.replace("#", "") || (o.customerName || "").toLowerCase().includes(q) || o.items.some(i => i.name.toLowerCase().includes(q))); }
     const byDay = {}; l.forEach(o => (byDay[o.day] = byDay[o.day] || []).push(o));
     $("#ordList").innerHTML = l.length ? Object.keys(byDay).sort().reverse().map(d => `<div style="padding:16px 16px 6px;font-size:18px;font-weight:700;color:var(--slate)">${dnice(d)}</div><div class="card" style="margin:0 12px;border-radius:12px">${byDay[d].map(orderRow).join("")}</div>`).join("") + "<div style='height:16px'></div>"
-      : `<div class="empty">${ordTab === "open" ? "Nothing waiting for payment. Phone and WhatsApp orders appear here until they’re paid." : "No orders here"}</div>`;
+      : `<div class="empty">${ordTab === "open" ? "No open orders. Saved orders stay here until they’re paid." : "No orders here"}</div>`;
     const sales = l.filter(o => o.status !== "void");
     $("#ordFoot").innerHTML = `${tabs[ordTab][0]}<br><span style="font-weight:700">${gbp(sumT(sales))} from ${sales.length} order${sales.length === 1 ? "" : "s"}</span>`;
   }
