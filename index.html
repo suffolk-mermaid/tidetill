@@ -167,6 +167,7 @@ a.btn{text-decoration:none}
 .bk-cust{margin:0 14px 8px;display:flex;align-items:center;gap:8px;background:var(--teal-l);border-radius:10px;padding:8px 12px;font-weight:800;color:var(--teal-d);font-size:14px}
 .lines{flex:1;overflow:auto;padding:0 12px}
 .line{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.line.kl{cursor:pointer;padding:13px 6px}.line.kl:active{background:#fbf5e9}.line .lq{font-weight:900;font-size:15px;min-width:38px;color:var(--teal-d)}.line.kl .nm b{font-size:15px}.line.kl .la{font-size:15px}
 .line .nm{flex:1;min-width:0}.line .nm b{display:block;font-size:14px}
 .line .note{font-size:12px;color:var(--coral-d);font-weight:700}
 .line .lk{color:var(--mute);font-size:12px;font-weight:700}
@@ -624,7 +625,7 @@ function openPay({ existing } = {}){
   const items = existing ? existing.items : cart.lines;
   const subtotal = r2(items.reduce((s,l) => s + l.price * l.qty, 0));
   const cust = existing ? (existing.customerId ? { id: existing.customerId, name: existing.customerName } : null) : cart.customer;
-  pay = { existing, items, subtotal, method: "cash", coupon: null, manual: 0, manualType: "amt", given: 0, customer: cust };
+  pay = { existing, items, subtotal, method: "cash", coupon: null, manual: existing ? (existing.discount || 0) : (cart.disc ? cart.disc.value : 0), manualType: existing ? "amt" : (cart.disc ? cart.disc.type : "amt"), given: 0, customer: cust };
   renderPay();
 }
 function payTotals(){
@@ -687,7 +688,7 @@ function newOrderFromCart(now, payPart){
   const kitchenItems = cart.lines.some(l => l.kitchen);
   return { id: "o" + rid(), num: nextNum(), day: dayKey(now), createdAt: now,
     items: cart.lines.map(l => { const m = D.menu.find(x => x.id === l.id), it = { id: l.id, name: l.name, qty: l.qty, price: l.price, cost: l.cost || 0, note: l.note || "", kitchen: !!l.kitchen, cat: l.cat || "" }; if (m && Array.isArray(m.parts) && m.parts.length) it.parts = m.parts; return it; }),
-    subtotal: r2(cart.lines.reduce((s,l) => s + l.price * l.qty, 0)), discount: 0, coupon: "", total: r2(cart.lines.reduce((s,l) => s + l.price * l.qty, 0)),
+    subtotal: cartSub(), discount: cartDiscAmt(), coupon: "", total: r2(cartSub() - cartDiscAmt()),
     payment: null, paid: false, paidAt: null, customerId: cart.customer ? cart.customer.id : "", customerName: cart.customer ? cart.customer.name : (cart.name || ""),
     note: cart.note || "", source: cart.source || "walkin", status: kitchenItems ? "new" : "done", statusAt: now, staff: me || "", ...payPart };
 }
@@ -711,7 +712,7 @@ A.pickNew = () => { const f = modalCtx.pick, back = modalCtx.pickCancel; editCus
 /* ================= CART ================= */
 const cart = { lines: [], customer: null, note: "", name: "", source: "walkin" };
 let mult = 1, catSel = "ALL", listMode = ls.get("list", false), showSearch = false;
-function clearCart(){ cart.lines = []; cart.customer = null; cart.note = ""; cart.name = ""; cart.source = "walkin"; const bk = $("#basket"); if (bk) bk.classList.remove("open"); }
+function clearCart(){ cart.lines = []; cart.customer = null; cart.note = ""; cart.name = ""; cart.source = "walkin"; cart.disc = null; const bk = $("#basket"); if (bk) bk.classList.remove("open"); }
 function addItem(m, qty){
   if (!priced(m)) { editItem(m); toast(`Set a price for ${m.name} first`); return; }
   const l = cart.lines.find(x => x.id === m.id && !x.note);
@@ -777,7 +778,7 @@ V.checkout = { title: "Checkout",
       <button class="cartbtn" id="cartBtn" data-act="openCart">No item</button>
     </div>
     <aside class="basket" id="basket">
-      <div class="bk-h"><span>Order <span id="bkNo" style="color:var(--mute)"></span></span><button class="btn sm red" data-act="clearCart">Clear</button></div>
+      <div class="bk-h"><span>Order <span id="bkNo" style="color:var(--mute)"></span></span><span style="display:flex;gap:6px"><button class="btn sm sec" data-act="cartDisc">% Discount</button><button class="btn sm red" data-act="clearCart">Clear</button></span></div>
       <div id="bkCust"></div>
       <div class="lines" id="lines"></div>
       <div class="bk-foot">
@@ -819,11 +820,10 @@ function renderTiles(){
       <span class="ft"><div class="n">${m.fav ? "⭐ " : ""}${esc(m.name)}</div><div class="p">${priced(m) ? gbp(m.price) : "Set price"}</div></span></button>`; }).join("") + (($("#coQ") && $("#coQ").value.trim()) ? "" : `<button class="tile addtile" data-act="newItem" aria-label="Add product"><span class="plus">+</span><span class="al">Add product${catSel !== "ALL" && catSel !== "HIGHLIGHTS" ? " to " + esc(catSel) : ""}</span></button>`) : `<div class="empty" style="grid-column:1/-1">Nothing matches</div>`;
 }
 function renderBasket(){
-  const n = cart.lines.reduce((s,l) => s + l.qty, 0), tot = r2(cart.lines.reduce((s,l) => s + l.price * l.qty, 0));
+  const n = cart.lines.reduce((s,l) => s + l.qty, 0), tot = r2(cartSub() - cartDiscAmt());
   $("#bkNo").textContent = "#" + nextNum();
   $("#bkCust").innerHTML = cart.customer ? `<div class="bk-cust">👤 ${esc(cart.customer.name)}<button class="btn sm sec" style="margin-left:auto" data-act="cartCustomer">Change</button></div>` : "";
-  $("#lines").innerHTML = cart.lines.length ? cart.lines.map((l, i) => `<div class="line"><div class="nm"><b>${esc(l.name)}</b>${l.note ? `<div class="note">↳ ${esc(l.note)}</div>` : ""}<button class="lk" data-act="lineNote" data-i="${i}">${l.note ? "Edit note" : "+ Note"}</button></div>
-    <div class="qty"><button data-act="lineDec" data-i="${i}">−</button><span>${l.qty}</span><button data-act="lineInc" data-i="${i}">+</button></div><div class="la">${gbp(l.price * l.qty)}</div></div>`).join("") : `<div class="empty">Tap products to add them</div>`;
+  $("#lines").innerHTML = cart.lines.length ? cart.lines.map((l, i) => `<div class="line kl" data-act="lineEdit" data-i="${i}"><span class="lq">${l.qty}</span><div class="nm"><b>${esc(l.name)}</b>${l.note ? `<div class="note">↳ ${esc(l.note)}</div>` : ""}</div><div class="la">${gbp(l.price * l.qty)}</div></div>`).join("") + (cart.disc ? `<div class="line kl" data-act="cartDisc"><span class="lq"></span><div class="nm"><b style="color:var(--coral-d)">Discount${cart.disc.type === "pct" ? " " + cart.disc.value + "%" : ""}</b></div><div class="la" style="color:var(--coral-d)">−${gbp(cartDiscAmt())}</div></div>` : "") : `<div class="empty">Tap products to add them</div>`;
   $("#bkTot").textContent = gbp(tot);
   $("#bkOpen").disabled = $("#bkCharge").disabled = !n;
   $("#bkCharge").textContent = n ? "Next › " + gbp(tot) : "Next ›";
@@ -839,6 +839,29 @@ A.toggleList = () => { listMode = !listMode; ls.set("list", listMode); route(); 
 A.mult = el => { const seq = [1,2,3,4,5,10]; mult = seq[(seq.indexOf(mult) + 1) % seq.length]; el.textContent = mult + "X"; el.classList.toggle("on", mult > 1); };
 A.openCart = () => $("#basket").classList.add("open");
 A.clearCart = () => { clearCart(); ["bkName","bkNote"].forEach(id => { const e = $("#" + id); if (e) e.value = ""; }); refresh(); };
+function cartSub(){ return r2(cart.lines.reduce((s,l) => s + l.price * l.qty, 0)); }
+function cartDiscAmt(){ const d = cart.disc; if (!d) return 0; const sub = cartSub(); return r2(Math.min(sub, d.type === "pct" ? sub * d.value / 100 : d.value)); }
+A.lineEdit = el => { const i = +el.dataset.i, l = cart.lines[i]; if (!l) return; modalCtx.le = { i, qty: l.qty, note: l.note || "" }; renderLineEdit(); };
+function renderLineEdit(){ const c = modalCtx.le, l = cart.lines[c.i];
+  openModal(`<h3>${esc(l.name)}<span style="font-size:15px;color:var(--mute)">${gbp(l.price)} each</span></h3>
+    <div style="display:flex;align-items:center;justify-content:center;gap:18px"><button class="btn sec" style="width:58px;height:58px;font-size:30px" data-act="leDec">−</button><b style="font-size:36px;min-width:56px;text-align:center" id="leQ">${c.qty}</b><button class="btn sec" style="width:58px;height:58px;font-size:30px" data-act="leInc">+</button></div>
+    <div class="quick">${["No salt","No vinegar","Salt & vinegar","Extra crispy","Open","Wrapped","Separate","No sauce"].map(n => `<button data-act="noteQuick" data-q="${n}">${n}</button>`).join("")}</div>
+    <label>Note<input class="inp" id="nIn" value="${esc(c.note)}" maxlength="60" placeholder="e.g. no salt"></label>
+    <div class="btns"><button class="btn red left" data-act="leRemove">Remove</button><button class="btn sec" data-act="close">Cancel</button><button class="btn" data-act="leSave">Done</button></div>`); }
+A.leInc = () => { modalCtx.le.qty++; $("#leQ").textContent = modalCtx.le.qty; };
+A.leDec = () => { if (modalCtx.le.qty > 1) modalCtx.le.qty--; $("#leQ").textContent = modalCtx.le.qty; };
+A.leRemove = () => { cart.lines.splice(modalCtx.le.i, 1); closeModal(); renderBasket(); renderTiles(); };
+A.leSave = () => { const c = modalCtx.le, l = cart.lines[c.i]; l.qty = c.qty; l.note = $("#nIn").value.trim(); closeModal(); renderBasket(); renderTiles(); };
+A.cartDisc = () => { if (!cart.lines.length) { toast("Add items first"); return; } const d = cart.disc || { type: "pct", value: "" }; modalCtx.dt = d.type;
+  openModal(`<h3>Discount <span style="font-size:15px;color:var(--mute)">Order ${gbp(cartSub())}</span></h3><div class="seg"><button class="${d.type === "pct" ? "on" : ""}" data-act="dType" data-t="pct">% Percentage</button><button class="${d.type === "amt" ? "on" : ""}" data-act="dType" data-t="amt">£ Amount</button></div>
+    <div class="quick" id="dQuick"></div>
+    <label>Value<input class="inp" id="dVal" type="number" step="0.01" min="0" inputmode="decimal" value="${d.value || ""}"></label>
+    <div class="btns">${cart.disc ? '<button class="btn red left" data-act="dRemove">Remove</button>' : ""}<button class="btn sec" data-act="close">Cancel</button><button class="btn" data-act="dSave">Apply</button></div>`); renderDQuick(); };
+function renderDQuick(){ const t = modalCtx.dt; $("#dQuick").innerHTML = (t === "pct" ? [5, 10, 15, 20, 25, 50] : [0.5, 1, 2, 5]).map(v => `<button data-act="dPick" data-v="${v}">${t === "pct" ? v + "%" : gbp(v)}</button>`).join(""); }
+A.dType = el => { modalCtx.dt = el.dataset.t; el.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === el)); renderDQuick(); };
+A.dPick = el => { $("#dVal").value = el.dataset.v; A.dSave(); };
+A.dSave = () => { const v = parseFloat($("#dVal").value); if (!(v > 0)) { toast("Enter a discount"); return; } if (modalCtx.dt === "pct" && v > 100) { toast("Can't be more than 100%"); return; } cart.disc = { type: modalCtx.dt, value: r2(v) }; closeModal(); renderBasket(); };
+A.dRemove = () => { cart.disc = null; closeModal(); renderBasket(); };
 A.lineInc = el => { cart.lines[+el.dataset.i].qty++; renderBasket(); renderTiles(); };
 A.lineDec = el => { const i = +el.dataset.i; if (--cart.lines[i].qty <= 0) cart.lines.splice(i, 1); renderBasket(); renderTiles(); };
 IN.bkNote = el => { cart.note = el.value; };
