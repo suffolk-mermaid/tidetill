@@ -1,5 +1,5 @@
 // TideTill offline cache. Bump VERSION when you upload a new index.html.
-const VERSION = "tidetill-v22";
+const VERSION = "tidetill-v26";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));

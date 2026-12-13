@@ -20,12 +20,13 @@
   --ink:#2e1a0e; --mute:#8a6a55; --line:#efe2cf; --bg:#fcf8ef; --card:#fff; --slate:#6b4a36;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
 body{font-family:Nunito,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
 button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
 input,select,textarea{font:inherit;color:var(--ink)}
 a{color:var(--teal-d)}
-.shell{display:flex;height:100vh;height:100dvh}
+.shell{display:flex;height:100vh;height:100dvh;height:var(--appH,100dvh)}
 /* drawer */
 .drawer{width:250px;background:var(--navy);color:#fff;display:flex;flex-direction:column;flex-shrink:0;overflow:auto}
 .dr-head{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -207,7 +208,10 @@ a.btn{text-decoration:none}
 .tk li.nk{font-size:14px;color:var(--mute);font-weight:700}
 .tk li .pt{display:block;font-size:14px;color:#b8460f;font-weight:800}
 .tk li .nt{display:block;font-size:14px;color:var(--coral-d)}
-.tk .onote{margin:0 12px 8px;background:var(--amber-l);border-radius:8px;padding:6px 9px;font-weight:800;font-size:14px}
+.tk .onote{margin:0 12px 8px;background:#fde6da;border:2px solid #da5006;color:#a54212;font-style:italic;border-radius:8px;padding:6px 9px;font-weight:800;font-size:14px}
+.inote{color:#c2410c;font-weight:800;font-size:13px;margin-top:2px}
+.cname{background:#f0c26b;border:2px solid #c9952f;color:#3d1c03;font-weight:900;font-size:14px;border-radius:8px;padding:3px 10px}
+.cnote{background:#fff;border:2px dashed #da5006;color:#c2410c;font-weight:700;font-style:italic;font-size:13px;border-radius:8px;padding:3px 9px}
 .tk .act{display:block;width:100%;text-align:center;padding:11px;font-weight:900;font-size:15px;background:var(--teal-l);color:var(--navy);border-top:1px solid var(--line)}
 .k-tot{display:flex;gap:10px;overflow-x:auto;padding:0 12px 12px;scrollbar-width:thin}
 .k-tot .tc{background:#2b1d1a;border-radius:14px;padding:10px 14px;min-width:150px;flex-shrink:0;border-top:4px solid var(--teal)}
@@ -276,8 +280,11 @@ a.btn{text-decoration:none}
 .colors button{width:34px;height:34px;border-radius:9px;border:3px solid transparent}
 .colors button.on{border-color:var(--ink)}
 .quick{display:flex;gap:6px;flex-wrap:wrap}
+.tile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .quick button{background:var(--teal-l);color:var(--teal-d);border-radius:8px;padding:7px 11px;font-weight:800;font-size:13px}
 .quick button.on{background:var(--teal-d);color:#fff}
+[data-act="noteQuick"]{border:2px solid transparent}[data-act="noteQuick"].on{background:#da5006!important;color:#fff!important;border-color:#a54212}[data-act="noteQuick"].on::before{content:"✓ "}
+#nIn{background:#fde6da;border:2px solid #da5006;color:#a54212;font-weight:800;font-style:italic}#nIn::placeholder{color:#d07a55;font-style:normal;font-weight:600}
 .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:4px;flex-wrap:wrap}
 .btns .left{margin-right:auto}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
@@ -512,7 +519,14 @@ window.addEventListener("hashchange", route);
 
 /* ================= delegated events ================= */
 const A = {}, IN = {}, CH = {};
+let lpBlock = 0, lpT = null, lpXY = null;
+document.addEventListener("pointerdown", e => { lpBlock = 0; const t = e.target.closest && e.target.closest('.tile[data-act="tile"]'); if (!t) return; lpXY = [e.clientX, e.clientY]; clearTimeout(lpT);
+  lpT = setTimeout(() => { lpBlock = Date.now(); if (navigator.vibrate) navigator.vibrate(30); A.quickCard(t); }, 550); });
+["pointerup", "pointercancel", "scroll"].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpT), true));
+document.addEventListener("pointermove", e => { if (lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 12) clearTimeout(lpT); });
+document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(".tile")) e.preventDefault(); });
 document.addEventListener("click", e => {
+  if (lpBlock && Date.now() - lpBlock < 1500 && e.target.closest && e.target.closest(".tile")) { lpBlock = 0; return; }
   const el = e.target.closest("[data-act]");
   if (el) { const f = A[el.dataset.act]; if (f) { f(el, e); return; } }
   if (e.target.id === "modal") closeModal();
@@ -595,7 +609,7 @@ function kTag(o){
 function orderRow(o){
   const desc = o.items.map(i => i.qty + "x " + i.name).join(" ");
   return `<div class="row click" data-act="orderDetail" data-id="${esc(o.id)}" style="${o.status === "void" ? "opacity:.5" : ""}">
-    <div class="mn"><b style="${o.status === "void" ? "text-decoration:line-through" : ""}">${gbp(o.total)}${o.source === "phone" ? " 📞" : o.source === "whatsapp" ? " 💬" : ""}</b>${payTag(o)}${kTag(o) || statusTag(o)}<div class="sub">${o.items.length > 2 ? o.items.length + " items: " : ""}${esc(desc)}${o.customerName ? " · " + esc(o.customerName) : ""}</div></div>
+    <div class="mn"><b style="${o.status === "void" ? "text-decoration:line-through" : ""}">${gbp(o.total)}${o.source === "phone" ? " 📞" : o.source === "whatsapp" ? " 💬" : ""}</b>${payTag(o)}${kTag(o) || statusTag(o)}<div class="sub">${o.items.length > 2 ? o.items.length + " items: " : ""}${esc(desc)}</div>${o.items.some(i => i.note) ? `<div class="inote">${o.items.filter(i => i.note).map(i => "↳ " + esc(i.name) + ": " + esc(i.note)).join(" · ")}</div>` : ""}${o.customerName || o.note ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${o.customerName ? `<span class="cname">👤 ${esc(o.customerName)}</span>` : ""}${o.note ? `<span class="cnote">📝 ${esc(o.note)}</span>` : ""}</div>` : ""}</div>
     <div class="rt">${hm(o.createdAt)}<br>#${o.num} · ${esc(staffName(o))}</div>${isOpen(o) ? `<button class="btn" style="padding:11px 18px;font-size:16px" data-act="payRow" data-id="${esc(o.id)}">Next ›</button>` : o.status === "ready" ? `<button class="btn sm" data-act="handOver" data-id="${esc(o.id)}">Delivered ✓</button>` : ""}</div>`;
 }
 let olderCache = {};
@@ -607,7 +621,7 @@ A.orderDetail = el => {
   const wa = cust && cust.phone ? `https://wa.me/${cust.phone.replace(/\D/g, "").replace(/^0/, "44")}?text=${encodeURIComponent(receiptText(o))}` : "";
   openModal(`<h3><span>Order #${o.num}</span><span style="font-size:13px;color:var(--mute)">${dnice(o.day)} · ${hm(o.createdAt)}</span></h3>
     <div>${payTag(o)}${statusTag(o)}${o.status === "done" ? '<span class="tag">Completed</span>' : ""}${typeof o.prepMins === "number" ? `<span class="tag ${o.prepMins <= targetMins(o) ? "" : "red"}">Cooked in ${Math.round(o.prepMins)} min (target ${targetMins(o)})</span>` : ""}</div>
-    <div class="receipt" id="rcpt">${esc(receiptText(o))}</div>
+    ${o.customerName || o.note ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${o.customerName ? `<span class="cname">👤 ${esc(o.customerName)}</span>` : ""}${o.note ? `<span class="cnote">📝 ${esc(o.note)}</span>` : ""}</div>` : ""}<div class="receipt" id="rcpt">${esc(receiptText(o))}</div>
     ${o.status !== "void" ? `<label>Status<select data-ch="orderStatus">${["new","ready","done"].map(s => `<option value="${s}" ${(o.status === s || (s === "new" && o.status === "cooking")) ? "selected" : ""}>${s === "new" ? "In kitchen (on the board)" : s === "ready" ? "Ready to serve" : "Handed over (completed)"}</option>`).join("")}</select></label>` : ""}
     <div class="btns">
       ${o.status !== "void" ? `<button class="btn red left" data-act="voidOrder">Cancel order</button>` : `<button class="btn sec left" data-act="unvoidOrder">Restore order</button>`}
@@ -850,6 +864,7 @@ function renderLineEdit(){ const c = modalCtx.le, l = cart.lines[c.i];
     <div class="quick">${["No salt","No vinegar","Salt & vinegar","Extra crispy","Open","Wrapped","Separate","No sauce"].map(n => `<button data-act="noteQuick" data-q="${n}">${n}</button>`).join("")}</div>
     <label>Note<input class="inp" id="nIn" value="${esc(c.note)}" maxlength="60" placeholder="e.g. no salt"></label>
     <div class="btns"><button class="btn red left" data-act="leRemove">Remove</button><button class="btn sec" data-act="close">Cancel</button><button class="btn" data-act="leSave">Done</button></div>`); }
+const _rle = renderLineEdit; renderLineEdit = function(){ _rle(); syncQuick(); };
 A.leInc = () => { modalCtx.le.qty++; $("#leQ").textContent = modalCtx.le.qty; };
 A.leDec = () => { if (modalCtx.le.qty > 1) modalCtx.le.qty--; $("#leQ").textContent = modalCtx.le.qty; };
 A.leRemove = () => { cart.lines.splice(modalCtx.le.i, 1); closeModal(); renderBasket(); renderTiles(); };
@@ -895,7 +910,9 @@ A.lineNote = el => {
     <label>Note<input class="inp" id="nIn" value="${esc(l.note)}" maxlength="60"></label><div class="btns"><button class="btn sec" data-act="close">Cancel</button><button class="btn" data-act="noteSave">Save</button></div>`);
   setTimeout(() => $("#nIn").focus(), 50);
 };
-A.noteQuick = el => { const v = $("#nIn").value.trim(); $("#nIn").value = v ? v + ", " + el.dataset.q : el.dataset.q; };
+A.noteQuick = el => { const q = el.dataset.q, parts = $("#nIn").value.split(",").map(x => x.trim()).filter(Boolean), i = parts.indexOf(q); if (i >= 0) parts.splice(i, 1); else parts.push(q); $("#nIn").value = parts.join(", "); syncQuick(); };
+function syncQuick(){ const inp = $("#nIn"); if (!inp) return; const parts = inp.value.split(",").map(x => x.trim()); document.querySelectorAll('[data-act="noteQuick"]').forEach(b => b.classList.toggle("on", parts.includes(b.dataset.q))); }
+document.addEventListener("input", e => { if (e.target && e.target.id === "nIn") syncQuick(); });
 A.noteSave = () => { const i = modalCtx.line, l = cart.lines[i], v = $("#nIn").value.trim();
   if (v && l.qty > 1 && !l.note) { l.qty--; cart.lines.splice(i + 1, 0, { ...l, qty: 1, note: v }); } else l.note = v;
   closeModal(); renderBasket(); };
@@ -1029,6 +1046,13 @@ V.products = { title: "Products",
 };
 A.prodTab = el => { prodTab = el.dataset.t; route(); };
 IN.prodQ = el => { prodQ = el.value.trim(); V.products.update(); };
+A.quickCard = el => { const m = D.menu.find(x => x.id === el.dataset.id); if (!m) return; modalCtx.qc = m.id;
+  openModal(`<h3><span>${esc(m.name)}</span><span style="font-size:14px;color:var(--mute)">${esc(m.cat || "")}</span></h3>
+    <label>Price (£)<input class="inp" id="qcPrice" type="number" step="0.01" min="0" inputmode="decimal" value="${m.price != null ? m.price : ""}" style="font-size:30px;font-weight:900;color:var(--coral-d);padding:12px 14px"></label>
+    <div class="btns"><button class="btn sec left" data-act="qcEdit">✏️ Edit product</button><button class="btn sec" data-act="close">Cancel</button><button class="btn" data-act="qcSave">Save price</button></div>`);
+  setTimeout(() => { const i = $("#qcPrice"); if (i) { i.focus(); i.select(); } }, 80); };
+A.qcSave = () => { const p = parseFloat($("#qcPrice").value); if (!(p > 0)) { toast("Enter a price"); return; } D.menu = D.menu.map(m => m.id === modalCtx.qc ? { ...m, price: r2(p) } : m); closeModal(); saveMenu(); refresh(); toast("Price saved: " + gbp(r2(p))); };
+A.qcEdit = () => { const m = D.menu.find(x => x.id === modalCtx.qc); closeModal(); if (m) editItem(m); };
 A.newItem = () => editItem(null);
 A.editItemBtn = el => editItem(D.menu.find(m => m.id === el.dataset.id));
 A.stk = el => { D.menu = D.menu.map(m => m.id === el.dataset.id ? { ...m, stock: m.stock + +el.dataset.d } : m); saveMenu(); refresh(); };
@@ -1396,6 +1420,9 @@ window.addEventListener("online", () => { if (cur === "settings") route(); }); w
 setTimeout(() => { const lb = ls.get("lastBackup", 0); if (allOrders().length > 20 && Date.now() - lb > 7 * 864e5) banner("It's been over a week since your last backup — Settings → Save backup file."); }, 3000);
 route();
 connect();
+(function pinTop(){ const fit = () => { document.documentElement.style.setProperty("--appH", (window.visualViewport ? visualViewport.height : innerHeight) + "px"); if (scrollY || document.scrollingElement.scrollTop) scrollTo(0, 0); };
+  fit(); addEventListener("resize", fit); addEventListener("orientationchange", () => setTimeout(fit, 300)); if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  addEventListener("scroll", () => { if (scrollY) scrollTo(0, 0); }, { passive: true }); document.addEventListener("focusout", () => setTimeout(fit, 120)); })();
 })();
 </script>
 </body>
