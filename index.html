@@ -146,6 +146,13 @@ a.btn{text-decoration:none}
 .tile .q{position:absolute;top:6px;right:6px;background:#fff;color:var(--ink);border-radius:10px;font-size:12px;font-weight:900;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 6px}
 .tile .stk{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.35);border-radius:6px;font-size:10px;font-weight:800;padding:1px 6px}
 .tile .stk.out{background:#fff;color:var(--coral-d)}
+.seg.src button{padding:8px 4px;font-size:13px}
+.tile.addtile{background:#f3ecdc!important;color:var(--slate);border:2px dashed #d9c9ad;align-items:center;justify-content:center;gap:4px;text-align:center}
+.tile.addtile .plus{font-size:42px;font-weight:300;line-height:1}
+.tile.addtile .al{font-size:12px;font-weight:800;padding:0 6px}
+.tiles.list .tile.addtile{flex-direction:row;justify-content:flex-start;border:0;border-bottom:1px solid var(--line);background:#fff!important;text-align:left}
+.tiles.list .tile.addtile .plus{flex:0 0 46px;height:38px;display:flex;align-items:center;justify-content:center;background:#f3ecdc;border:2px dashed #d9c9ad;border-radius:8px;font-size:28px}
+.tiles.list .tile.addtile .al{font-size:16px;color:var(--slate)}
 .tiles.list{display:flex;flex-direction:column;gap:0;padding:0 0 90px}
 .tiles.list .tile{flex-direction:row;min-height:54px;flex-shrink:0;border-radius:0;background:#fff!important;color:var(--ink);border-bottom:1px solid var(--line);align-items:center;padding:7px 16px;gap:12px}
 .tiles.list .tile .ab{flex:0 0 46px;height:38px;border-radius:8px;font-size:11px;opacity:1;color:#fff;background:var(--c)}
@@ -222,6 +229,7 @@ a.btn{text-decoration:none}
 .otm{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:900;padding:2px 8px;border-radius:8px;margin-left:5px;vertical-align:2px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
 .otm.zg{background:#2e7d32}.otm.za{background:#e09b00}.otm.zr{background:#c62828}.otm.okd{background:#e8f3e8;color:#2e7d32}.otm.lated{background:#fde4e1;color:#b71c1c}
 .co-live .lv.zg{background:#2e7d32}.co-live .lv.za{background:#e09b00}.co-live .lv.zr{background:#c62828}
+.co-live .lv.rdy{background:#1b5e20;color:#fff;animation:pulse 1.2s infinite alternate}
 .co-live .lv.done{background:#e8f3e8;color:#2e7d32}.co-live .lv.done.lateDone{background:#fde4e1;color:#b71c1c}
 .co-live .lv-s{white-space:nowrap;font-size:12px;font-weight:800;color:var(--mute);margin-left:4px}
 .k-stale{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#3d2a25;color:#f1e3d6;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;flex-wrap:wrap}
@@ -285,14 +293,17 @@ a.btn{text-decoration:none}
   .scrim.show{display:block}
   .burger{display:flex}
 }
-@media (max-width:760px){
+@media (max-width:599px){
   .basket{position:fixed;inset:auto 0 0 0;width:auto;height:86vh;border-radius:18px 18px 0 0;border:0;box-shadow:0 -10px 40px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .25s;z-index:50}
   .basket.open{transform:none}
+}
+@media (max-width:760px){
   .k-cols{grid-template-columns:1fr}
   .hero .big{font-size:38px}
   .cols2{grid-template-columns:1fr}
 }
-@media (min-width:761px){ .cartbtn{display:none} }
+@media (min-width:600px){ .cartbtn{display:none} }
+@media (min-width:600px) and (max-width:1099px){ .basket{width:45%} .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))} }
 </style>
 </head>
 <body>
@@ -341,7 +352,7 @@ const ls = { get(k, d){ try { const v = localStorage.getItem("tt_" + k); return 
 const CATS = ["Fish","Chips","Sausages","Chicken","Beef Burgers","Vegetarian","Frozen Sides","Sides","Drinks","Milkshakes","Specials"];
 const COLORS = ["#ef5350","#4c5a6b","#2f3b4a","#17867c","#f2a516","#8e5bd6","#2e7d32","#c2185b","#1e88e5","#6d4c41"];
 const EXP_CATS = ["Fish & food stock","Oil","Gas","Packaging","Pitch / market fee","Fuel","Wages","Van & repairs","Other"];
-const STATUS = {open:"Open", new:"In kitchen", cooking:"In kitchen", ready:"Completed", done:"Completed", void:"Cancelled"};
+const STATUS = {open:"Open", new:"In kitchen", cooking:"In kitchen", ready:"Ready to serve", done:"Completed", void:"Cancelled"};
 const ICON = {
   home:'<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/>',
   checkout:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
@@ -467,7 +478,7 @@ async function connect(){
 /* ================= nav / router ================= */
 const NAV = [["home","Home"],["checkout","Checkout"],["kitchen","Kitchen"],["orders","Orders"],["products","Products"],["catalog","Online Catalog"],["finance","Finance"],["coupons","Coupons"],["customers","Customers"],["transactions","Transactions"],["analytics","Analytics"],["users","Users"],["settings","Settings"]];
 function renderNav(){
-  const k = activeKitchen().length, op = allOrders().filter(isOpen).length;
+  const k = activeKitchen().length, op = allOrders().filter(o => isOpen(o) || o.status === "ready").length;
   $("#nav").innerHTML = NAV.map(([id, label]) => {
     let extra = "";
     if (id === "kitchen") extra = k ? `<span class="badge red">${k}</span>` : `<span class="new">NEW</span>`;
@@ -570,18 +581,19 @@ function receiptText(o){
   if (s.receiptFooter) { L.push(""); L.push(s.receiptFooter); }
   return L.join("\n");
 }
-const statusTag = o => o.status === "void" ? `<span class="tag red">Cancelled</span>` : inKitchen(o) ? `<span class="tag amber">${STATUS[o.status]}</span>` : "";
+const statusTag = o => o.status === "void" ? `<span class="tag red">Cancelled</span>` : inKitchen(o) ? `<span class="tag amber">${STATUS[o.status]}</span>` : o.status === "ready" ? `<span class="otm zg">🔔 Ready to serve</span>` : "";
 const payTag = o => !o.payment ? `<span class="tag red">Unpaid</span>` : o.payment === "later" ? `<span class="tag ${o.paid ? "" : "amber"}">${o.paid ? "Account · settled" : "Pay later"}</span>` : `<span class="tag grey">${o.payment === "card" ? "Card" : "Cash"}</span>`;
 function kTag(o){
   if (inKitchen(o) && o.day === dayKey(Date.now())) { const z = zoneOf(o, Date.now()); return `<span class="otm ${z.cls}" data-chip="${esc(o.id)}">⏱ <span data-tick="${esc(o.id)}">${z.label}</span> · ${z.target} min</span>`; }
+  if (o.status === "ready") return "";
   if (o.status === "done" && typeof o.prepMins === "number") { const ok = o.prepMins <= targetMins(o); return `<span class="otm ${ok ? "okd" : "lated"}">✓ cooked in ${Math.round(o.prepMins)} min${ok ? "" : " (late)"}</span>`; }
   return "";
 }
 function orderRow(o){
   const desc = o.items.map(i => i.qty + "x " + i.name).join(" ");
   return `<div class="row click" data-act="orderDetail" data-id="${esc(o.id)}" style="${o.status === "void" ? "opacity:.5" : ""}">
-    <div class="mn"><b style="${o.status === "void" ? "text-decoration:line-through" : ""}">${gbp(o.total)}</b>${payTag(o)}${kTag(o) || statusTag(o)}<div class="sub">${o.items.length > 2 ? o.items.length + " items: " : ""}${esc(desc)}${o.customerName ? " · " + esc(o.customerName) : ""}</div></div>
-    <div class="rt">${hm(o.createdAt)}<br>#${o.num} · ${esc(staffName(o))}</div></div>`;
+    <div class="mn"><b style="${o.status === "void" ? "text-decoration:line-through" : ""}">${gbp(o.total)}${o.source === "phone" ? " 📞" : o.source === "whatsapp" ? " 💬" : ""}</b>${payTag(o)}${kTag(o) || statusTag(o)}<div class="sub">${o.items.length > 2 ? o.items.length + " items: " : ""}${esc(desc)}${o.customerName ? " · " + esc(o.customerName) : ""}</div></div>
+    <div class="rt">${hm(o.createdAt)}<br>#${o.num} · ${esc(staffName(o))}</div>${isOpen(o) ? `<button class="btn sm" data-act="payRow" data-id="${esc(o.id)}">Take payment</button>` : o.status === "ready" ? `<button class="btn sm" data-act="handOver" data-id="${esc(o.id)}">Handed over ✓</button>` : ""}</div>`;
 }
 let olderCache = {};
 function findOrder(id){ return allOrders().find(o => o.id === id) || Object.values(olderCache).flat().find(o => o.id === id); }
@@ -593,7 +605,7 @@ A.orderDetail = el => {
   openModal(`<h3><span>Order #${o.num}</span><span style="font-size:13px;color:var(--mute)">${dnice(o.day)} · ${hm(o.createdAt)}</span></h3>
     <div>${payTag(o)}${statusTag(o)}${o.status === "done" ? '<span class="tag">Completed</span>' : ""}${typeof o.prepMins === "number" ? `<span class="tag ${o.prepMins <= targetMins(o) ? "" : "red"}">Cooked in ${Math.round(o.prepMins)} min (target ${targetMins(o)})</span>` : ""}</div>
     <div class="receipt" id="rcpt">${esc(receiptText(o))}</div>
-    ${o.status !== "void" ? `<label>Status<select data-ch="orderStatus">${["new","done"].map(s => `<option value="${s}" ${(o.status === s || (s === "new" && o.status === "cooking") || (s === "done" && o.status === "ready")) ? "selected" : ""}>${s === "new" ? "In kitchen (on the board)" : "Completed"}</option>`).join("")}</select></label>` : ""}
+    ${o.status !== "void" ? `<label>Status<select data-ch="orderStatus">${["new","ready","done"].map(s => `<option value="${s}" ${(o.status === s || (s === "new" && o.status === "cooking")) ? "selected" : ""}>${s === "new" ? "In kitchen (on the board)" : s === "ready" ? "Ready to serve" : "Handed over (completed)"}</option>`).join("")}</select></label>` : ""}
     <div class="btns">
       ${o.status !== "void" ? `<button class="btn red left" data-act="voidOrder">Cancel order</button>` : `<button class="btn sec left" data-act="unvoidOrder">Restore order</button>`}
       <button class="btn sec" data-act="copy" data-src="rcpt">Copy receipt</button>
@@ -641,7 +653,7 @@ function renderPay(){
         ${activeCoupons.length ? `<div class="quick">${activeCoupons.map(c => { const ok = !c.minSpend || pay.subtotal >= c.minSpend; return `<button class="${pay.coupon && pay.coupon.id === c.id ? "on" : ""}" ${ok ? "" : "disabled style='opacity:.4'"} data-act="payCoupon" data-id="${esc(c.id)}">${esc(c.code)} · ${c.type === "pct" ? c.value + "%" : gbp(c.value)}</button>`; }).join("")}</div>` : ""}
         <div style="display:flex;gap:6px"><input class="inp grow" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Manual discount" data-in="payManual" value="${pay.manual || ""}"><div class="seg" style="width:110px"><button class="${pay.manualType === "amt" ? "on" : ""}" data-act="payMType" data-t="amt">£</button><button class="${pay.manualType === "pct" ? "on" : ""}" data-act="payMType" data-t="pct">%</button></div><button class="btn sm sec" data-act="payApply">Apply</button></div>
       </div></details>
-    <div class="btns"><button class="btn sec" data-act="close">Back</button><button class="btn" style="flex:1" data-act="payGo" ${pay.method === "later" && !pay.customer ? "disabled" : ""}>${goLabel}</button></div>`);
+    <div class="btns"><button class="btn sec" data-act="close">Back</button>${pay.existing ? "" : `<button class="btn sec" data-act="payCollect">Pay on collection</button>`}<button class="btn" style="flex:1" data-act="payGo" ${pay.method === "later" && !pay.customer ? "disabled" : ""}>${goLabel}</button></div>`);
 }
 A.payMethod = el => { pay.method = el.dataset.m; renderPay(); };
 A.payGiven = el => { pay.given = +el.dataset.v; renderPay(); };
@@ -658,17 +670,18 @@ A.payGo = async () => {
   if (pay.method === "cash" && pay.given && pay.given < total) { paying = false; toast("Cash given is less than the total"); return; }
   const payPart = { payment: pay.method, paid: pay.method !== "later", paidAt: pay.method !== "later" ? now : null, subtotal: pay.subtotal, discount: disc, coupon: pay.coupon ? pay.coupon.code : "", total, cashGiven: pay.method === "cash" ? pay.given || 0 : 0 };
   if (pay.customer) { payPart.customerId = pay.customer.id; payPart.customerName = pay.customer.name; }
-  let ok;
+  let ok, placed = null;
   if (pay.existing) {
+    if (pay.existing.status === "ready") { payPart.status = "done"; payPart.statusAt = now; }
     ok = await patchOrder(pay.existing.id, payPart);
     if (ok) toast(`Order #${pay.existing.num} paid`);
   } else {
     const o = newOrderFromCart(now, payPart);
     ok = await putOrder(o);
-    if (ok) { adjustStock(o.items, 1); toast(o.status === "new" ? `Order #${o.num} sent to the kitchen` : `Sale #${o.num} complete`); clearCart(); }
+    if (ok) { adjustStock(o.items, 1); clearCart(); ["bkName","bkNote"].forEach(id => { const x = $("#" + id); if (x) x.value = ""; }); placed = o; }
   }
   paying = false;
-  if (ok) { closeModal(); refresh(); }
+  if (ok) { closeModal(); refresh(); if (placed) placedScreen(placed); }
 };
 function newOrderFromCart(now, payPart){
   const kitchenItems = cart.lines.some(l => l.kitchen);
@@ -676,7 +689,7 @@ function newOrderFromCart(now, payPart){
     items: cart.lines.map(l => { const m = D.menu.find(x => x.id === l.id), it = { id: l.id, name: l.name, qty: l.qty, price: l.price, cost: l.cost || 0, note: l.note || "", kitchen: !!l.kitchen, cat: l.cat || "" }; if (m && Array.isArray(m.parts) && m.parts.length) it.parts = m.parts; return it; }),
     subtotal: r2(cart.lines.reduce((s,l) => s + l.price * l.qty, 0)), discount: 0, coupon: "", total: r2(cart.lines.reduce((s,l) => s + l.price * l.qty, 0)),
     payment: null, paid: false, paidAt: null, customerId: cart.customer ? cart.customer.id : "", customerName: cart.customer ? cart.customer.name : (cart.name || ""),
-    note: cart.note || "", status: kitchenItems ? "new" : "done", statusAt: now, staff: me || "", ...payPart };
+    note: cart.note || "", source: cart.source || "walkin", status: kitchenItems ? "new" : "done", statusAt: now, staff: me || "", ...payPart };
 }
 
 /* ================= customer picker ================= */
@@ -696,9 +709,9 @@ A.pickCancel = () => { const f = modalCtx.pickCancel; if (f) f(); else closeModa
 A.pickNew = () => { const f = modalCtx.pick, back = modalCtx.pickCancel; editCustomer(null, c => { modalCtx.pick = f; f && f(c); }, back); };
 
 /* ================= CART ================= */
-const cart = { lines: [], customer: null, note: "", name: "" };
+const cart = { lines: [], customer: null, note: "", name: "", source: "walkin" };
 let mult = 1, catSel = "ALL", listMode = ls.get("list", false), showSearch = false;
-function clearCart(){ cart.lines = []; cart.customer = null; cart.note = ""; cart.name = ""; const bk = $("#basket"); if (bk) bk.classList.remove("open"); }
+function clearCart(){ cart.lines = []; cart.customer = null; cart.note = ""; cart.name = ""; cart.source = "walkin"; const bk = $("#basket"); if (bk) bk.classList.remove("open"); }
 function addItem(m, qty){
   if (!priced(m)) { editItem(m); toast(`Set a price for ${m.name} first`); return; }
   const l = cart.lines.find(x => x.id === m.id && !x.note);
@@ -725,7 +738,7 @@ V.home = { title: "Home",
         <div class="sub2">Yesterday: <b>${mask(sumT(y))}</b><br>This month: <b>${mask(sumT(mo))}</b></div>
         <a class="btn full" href="#checkout" style="font-size:18px;padding:14px">Log a sale</a></div>
       <div class="card feature"><h3><span>🍳 Kitchen Board</span><span class="newtag">TIDETILL EXTRA</span></h3><div class="body">
-        ${(() => { const dn = todayOrders().filter(o => o.status === "done" && typeof o.prepMins === "number"), avg = dn.length ? Math.round(dn.reduce((s,o) => s + o.prepMins, 0) / dn.length) : null, late = live.filter(o => zoneOf(o, Date.now()).late).length; return `<div class="kbox"><div><b>${live.length}</b><span>Cooking now</span></div><div><b style="${late ? "color:#ffb4b3" : ""}">${late}</b><span>Late now</span></div><div><b>${avg === null ? "—" : avg + "m"}</b><span>Avg today</span></div></div>`; })()}
+        ${(() => { const dn = todayOrders().filter(o => (o.status === "done" || o.status === "ready") && typeof o.prepMins === "number"), avg = dn.length ? Math.round(dn.reduce((s,o) => s + o.prepMins, 0) / dn.length) : null, late = live.filter(o => zoneOf(o, Date.now()).late).length; return `<div class="kbox"><div><b>${live.length}</b><span>Cooking now</span></div><div><b style="${late ? "color:#ffb4b3" : ""}">${late}</b><span>Late now</span></div><div><b>${avg === null ? "—" : avg + "m"}</b><span>Avg today</span></div></div>`; })()}
         <p style="margin:12px 0;color:#ffe9d6;font-weight:600;font-size:14px">Every order goes straight to the cook with a countdown: up to £20 in 10 min, over £20 in 15 min. Kyte can't do this.</p>
         <a class="btn full" href="#kitchen">Open Kitchen Board</a></div></div>
       <div class="card"><h3>Products</h3><div class="body">
@@ -734,7 +747,7 @@ V.home = { title: "Home",
         <a class="btn full" style="margin-top:10px" href="#products" data-act="goStock">Manage stock</a></div></div>
       <div class="card"><h3><span>Open orders</span><a href="#orders" style="font-size:14px">See all</a></h3>
         ${open.length ? open.slice(0, 4).map(orderRow).join("") : `<div class="body"><div class="prodbox" style="justify-content:space-between"><span style="font-weight:800">No open orders</span><a class="btn" href="#checkout">+ Log sale</a></div>
-        <p style="text-align:center;color:var(--slate);font-weight:600;font-size:14px;margin:12px 0 0">Phone order? Use “Save as open order” in the basket — it goes to the kitchen and you charge when they collect.</p></div>`}</div>
+        <p style="text-align:center;color:var(--slate);font-weight:600;font-size:14px;margin:12px 0 0">Phone or WhatsApp order? Pick 📞 or 💬 in the basket, then “Send to kitchen · pay on collection”. Take payment here when they arrive.</p></div>`}</div>
       <div class="grid2">
         <a class="stat" href="#customers" style="text-decoration:none;color:inherit"><div class="l">Customers</div><div class="v">${D.customers.length}</div><div class="s">${owed ? "Owed to you: " + mask(owed) : "Pay later / credit control"}</div></a>
         <a class="stat" href="#catalog" style="text-decoration:none;color:inherit"><div class="l">Online catalog</div><div class="v" style="font-size:18px;margin-top:8px">${S().catalogOn ? "Live ✓" : "Off"}</div><div class="s">Share your menu</div></a>
@@ -771,7 +784,8 @@ V.checkout = { title: "Checkout",
         <input class="inp" id="bkName" placeholder="Name for order (shows on kitchen ticket)" maxlength="30" data-in="bkName">
         <input class="inp" id="bkNote" placeholder="Note for kitchen (optional)" maxlength="120" data-in="bkNote">
         <div class="tot"><span>Total</span><span id="bkTot">£0.00</span></div>
-        <div class="two"><button class="btn sec" data-act="saveOpen" id="bkOpen">Save as open order</button><button class="btn" data-act="charge" id="bkCharge">Charge</button></div>
+        <div class="seg src" id="bkSrc"><button data-act="src" data-s="walkin">🚶 Walk-in</button><button data-act="src" data-s="phone">📞 Phone</button><button data-act="src" data-s="whatsapp">💬 WhatsApp</button></div>
+        <div class="two" id="bkBtns"><button class="btn sec" data-act="saveOpen" id="bkOpen">Pay on collection</button><button class="btn" data-act="charge" id="bkCharge">Charge</button></div>
       </div>
     </aside></div>`,
   init(){ $("#bkNote").value = cart.note; $("#bkName").value = cart.name; $("#coQ").addEventListener("keydown", e => { if (e.key === "Enter") coEnter(); }); },
@@ -803,7 +817,7 @@ function renderTiles(){
       ${tracked(m) ? `<span class="stk ${m.stock <= 0 ? "out" : ""}">${m.stock <= 0 ? "Out" : m.stock + " left"}</span>` : ""}
       ${q ? `<span class="q">${q}</span>` : ""}
       <span class="ab">${esc(abbr(m.name))}</span>
-      <span class="ft"><div class="n">${m.fav ? "⭐ " : ""}${esc(m.name)}</div><div class="p">${priced(m) ? gbp(m.price) : "Set price"}</div></span></button>`; }).join("") : `<div class="empty" style="grid-column:1/-1">Nothing matches</div>`;
+      <span class="ft"><div class="n">${m.fav ? "⭐ " : ""}${esc(m.name)}</div><div class="p">${priced(m) ? gbp(m.price) : "Set price"}</div></span></button>`; }).join("") + (($("#coQ") && $("#coQ").value.trim()) ? "" : `<button class="tile addtile" data-act="newItem" aria-label="Add product"><span class="plus">+</span><span class="al">Add product${catSel !== "ALL" && catSel !== "HIGHLIGHTS" ? " to " + esc(catSel) : ""}</span></button>`) : `<div class="empty" style="grid-column:1/-1">Nothing matches</div>`;
 }
 function renderBasket(){
   const n = cart.lines.reduce((s,l) => s + l.qty, 0), tot = r2(cart.lines.reduce((s,l) => s + l.price * l.qty, 0));
@@ -813,7 +827,12 @@ function renderBasket(){
     <div class="qty"><button data-act="lineDec" data-i="${i}">−</button><span>${l.qty}</span><button data-act="lineInc" data-i="${i}">+</button></div><div class="la">${gbp(l.price * l.qty)}</div></div>`).join("") : `<div class="empty">Tap products to add them</div>`;
   $("#bkTot").textContent = gbp(tot);
   $("#bkCharge").disabled = $("#bkOpen").disabled = !n;
-  $("#bkCharge").textContent = n ? "Charge " + gbp(tot) : "Charge";
+  const remote = (cart.source || "walkin") !== "walkin";
+  document.querySelectorAll("#bkSrc button").forEach(b => b.classList.toggle("on", b.dataset.s === (cart.source || "walkin")));
+  $("#bkCharge").textContent = remote ? (n ? "Charge now " + gbp(tot) : "Charge now") : (n ? "Charge " + gbp(tot) : "Charge");
+  $("#bkOpen").textContent = remote ? "Send to kitchen · pay on collection" : "Pay on collection";
+  $("#bkOpen").className = "btn" + (remote ? "" : " sec"); $("#bkCharge").className = "btn" + (remote ? " sec" : "");
+  $("#bkBtns").style.gridTemplateColumns = remote ? "1.5fr 1fr" : "1fr 1.4fr";
   const cb = $("#cartBtn"); cb.classList.toggle("has", !!n); cb.textContent = n ? `${n} item${n === 1 ? "" : "s"} · ${gbp(tot)}` : "No item";
 }
 A.cat = el => { catSel = el.dataset.c; if ($("#coQ")) $("#coQ").value = ""; renderCats(); renderTiles(); };
@@ -830,13 +849,27 @@ A.lineInc = el => { cart.lines[+el.dataset.i].qty++; renderBasket(); renderTiles
 A.lineDec = el => { const i = +el.dataset.i; if (--cart.lines[i].qty <= 0) cart.lines.splice(i, 1); renderBasket(); renderTiles(); };
 IN.bkNote = el => { cart.note = el.value; };
 IN.bkName = el => { cart.name = el.value.trim(); };
+A.src = el => { cart.source = el.dataset.s; renderBasket(); if (cart.source !== "walkin") { const nm = $("#bkName"); if (nm && !nm.value) nm.focus(); } };
 A.cartCustomer = () => pickCustomer(c => { cart.customer = c ? { id: c.id, name: c.name } : null; closeModal(); refresh(); });
 A.charge = () => { if (cart.lines.length) openPay(); };
 A.saveOpen = async () => {
   if (!cart.lines.length) return;
   const o = newOrderFromCart(Date.now(), {});
-  if (await putOrder(o)) { adjustStock(o.items, 1); toast(o.status === "new" ? `Open order #${o.num} sent to the kitchen — charge it on collection` : `Open order #${o.num} saved`); clearCart(); refresh(); }
+  if (await putOrder(o)) { adjustStock(o.items, 1); clearCart(); ["bkName","bkNote"].forEach(id => { const x = $("#" + id); if (x) x.value = ""; }); refresh(); placedScreen(o); }
 };
+function placedScreen(o){
+  const src = { phone: "📞 Phone order", whatsapp: "💬 WhatsApp order" }[o.source] || "";
+  const chip = (t, c) => `<div class="tag ${c}" style="font-size:15px;padding:6px 14px;margin:0">${t}</div>`;
+  const payLine = !o.payment ? chip("To pay on collection", "amber") : o.payment === "later" ? chip(`On ${esc(o.customerName || "customer")}'s account`, "amber") : chip(`Paid by ${o.payment === "card" ? "card" : "cash"}${o.payment === "cash" && o.cashGiven > o.total ? " · change " + gbp(o.cashGiven - o.total) : ""}`, "");
+  openModal(`<div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px 0 4px">
+    <div style="width:76px;height:76px;border-radius:50%;background:#e8f3e8;color:#2e7d32;font-size:42px;font-weight:900;display:flex;align-items:center;justify-content:center">✓</div>
+    <div style="font-size:22px;font-weight:900">Order #${o.num} placed</div>
+    <div style="font-size:34px;font-weight:900">${gbp(o.total)}</div>${payLine}
+    <div style="color:var(--slate);font-weight:700">${src ? src + " · " : ""}${o.customerName ? esc(o.customerName) + " · " : ""}${o.status === "new" ? "Sent to the kitchen 🍳" : "No cooking needed"}</div></div>
+    <div class="btns" style="flex-wrap:nowrap"><button class="btn sec" style="flex:1" data-act="orderDetail" data-id="${esc(o.id)}">Receipt</button><button class="btn" style="flex:1.5" data-act="close">Start a new sale</button></div>`);
+}
+A.payCollect = () => { closeModal(); A.saveOpen(); };
+A.payRow = el => { const o = findOrder(el.dataset.id); if (o) { modalCtx.order = o.id; openPay({ existing: o }); } };
 A.lineNote = el => {
   const i = +el.dataset.i, l = cart.lines[i]; modalCtx.line = i;
   openModal(`<h3>Note for ${esc(l.name)}</h3><div class="quick">${["No salt","No vinegar","Salt & vinegar","Extra crispy","Open","Wrapped","Separate","No sauce"].map(n => `<button data-act="noteQuick" data-q="${n}">${n}</button>`).join("")}</div>
@@ -869,7 +902,7 @@ V.kitchen = { title: "Kitchen Board",
   update(){
     const now = Date.now(), act = activeKitchen().sort((a,b) => a.createdAt - b.createdAt), stale = staleKitchen();
     const tk = o => { const z = zoneOf(o, now), items = o.items.slice().sort((a,b) => (b.kitchen !== false) - (a.kitchen !== false));
-      return `<div class="tk"><div class="hd ${z.cls}" style="flex-wrap:wrap;row-gap:4px"><span class="no" style="flex:1">#${o.num}</span><span class="tm" data-tick="${esc(o.id)}">${z.label}</span><div style="flex-basis:100%;display:flex;align-items:center;gap:8px;min-width:0"><span class="who">${esc(o.customerName || "Walk-in")}${!o.payment ? " · UNPAID" : ""}</span><span class="tg">Target ${z.target} min</span></div></div>
+      return `<div class="tk"><div class="hd ${z.cls}" style="flex-wrap:wrap;row-gap:4px"><span class="no" style="flex:1">#${o.num}</span><span class="tm" data-tick="${esc(o.id)}">${z.label}</span><div style="flex-basis:100%;display:flex;align-items:center;gap:8px;min-width:0"><span class="who">${o.source === "phone" ? "📞 " : o.source === "whatsapp" ? "💬 " : ""}${esc(o.customerName || (o.source === "phone" ? "Phone order" : o.source === "whatsapp" ? "WhatsApp order" : "Walk-in"))}${!o.payment ? " · UNPAID" : ""}</span><span class="tg">Target ${z.target} min</span></div></div>
         <div class="tbar"><i class="${z.cls}" data-tbar="${esc(o.id)}" style="width:${Math.min(100, z.pct)}%"></i></div>
         <ul>${items.map(i => `<li class="${i.kitchen === false ? "nk" : ""}"><span class="x">${i.qty}×</span><span>${esc(i.name)}${partsOf(i) && i.kitchen !== false ? `<span class="pt">${partsOf(i).map(pt => ((pt.qty || 1) * i.qty) + " " + esc(pt.name)).join(" + ")}</span>` : ""}${i.note ? `<span class="nt">↳ ${esc(i.note)}</span>` : ""}</span></li>`).join("")}</ul>
         ${o.note ? `<div class="onote">📝 ${esc(o.note)}</div>` : ""}
@@ -898,25 +931,27 @@ let wakeLock = null;
 async function keepAwake(){ try { if (cur === "kitchen" && navigator.wakeLock && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
 A.kAdv = el => { const o = findOrder(el.dataset.id); if (!o) return; const now = Date.now(), prep = Math.round((now - o.createdAt) / 6000) / 10;
-  el.disabled = true; el.textContent = "…"; patchOrder(o.id, { status: "done", statusAt: now, prepMins: prep, onTime: prep <= targetMins(o) }); };
+  el.disabled = true; el.textContent = "…"; patchOrder(o.id, { status: "ready", statusAt: now, readyAt: now, prepMins: prep, onTime: prep <= targetMins(o) }); };
+A.handOver = el => { const o = findOrder(el.dataset.id); if (!o) return; el.disabled = true; patchOrder(o.id, { status: "done", statusAt: Date.now() }); toast(`#${o.num} handed over ✓`); };
 A.clearStale = async () => { const l = staleKitchen(); for (const o of l) await patchOrder(o.id, { status: "done", statusAt: o.createdAt }); toast(`Cleared ${l.length} old order${l.length === 1 ? "" : "s"}`); };
-A.recall = () => { const last = todayOrders().filter(o => o.status === "done" && o.items.some(i => i.kitchen !== false)).sort((a,b) => (b.statusAt || 0) - (a.statusAt || 0))[0]; if (!last) { toast("Nothing to recall"); return; } patchOrder(last.id, { status: "new", statusAt: Date.now(), prepMins: null, onTime: null }); toast(`#${last.num} is back on the board`); };
+A.recall = () => { const last = todayOrders().filter(o => (o.status === "done" || o.status === "ready") && o.items.some(i => i.kitchen !== false)).sort((a,b) => (b.statusAt || 0) - (a.statusAt || 0))[0]; if (!last) { toast("Nothing to recall"); return; } patchOrder(last.id, { status: "new", statusAt: Date.now(), prepMins: null, onTime: null }); toast(`#${last.num} is back on the board`); };
 function renderLive(){
   const el = $("#coLive"); if (!el) return;
   const now = Date.now(), act = activeKitchen().sort((a,b) => a.createdAt - b.createdAt);
-  const done = todayOrders().filter(o => o.status === "done" && typeof o.prepMins === "number").sort((a,b) => (b.statusAt || 0) - (a.statusAt || 0));
+  const done = todayOrders().filter(o => (o.status === "done" || o.status === "ready") && typeof o.prepMins === "number").sort((a,b) => (b.statusAt || 0) - (a.statusAt || 0));
   if (!act.length && !done.length) { el.innerHTML = ""; el.style.display = "none"; return; }
   el.style.display = "";
   const ontime = done.filter(o => o.prepMins <= targetMins(o)).length, avg = done.length ? done.reduce((s,o) => s + o.prepMins, 0) / done.length : 0;
   el.innerHTML = `<span class="lv-h">🍳 Kitchen</span>` + act.map(o => { const z = zoneOf(o, now); return `<button class="lv ${z.cls}" data-chip="${esc(o.id)}" data-act="orderDetail" data-id="${esc(o.id)}"><b>#${o.num}</b>${o.customerName ? " " + esc(o.customerName.length > 12 ? o.customerName.slice(0, 11) + "…" : o.customerName) : ""} · <span data-tick="${esc(o.id)}">${z.label}</span></button>`; }).join("")
-    + done.slice(0, 4).map(o => { const ok = o.prepMins <= targetMins(o); return `<button class="lv done ${ok ? "" : "lateDone"}" data-act="orderDetail" data-id="${esc(o.id)}">✓ #${o.num} · ${Math.round(o.prepMins)} min${ok ? "" : " late"}</button>`; }).join("")
+    + done.filter(o => o.status === "ready").map(o => `<button class="lv rdy" data-act="orderDetail" data-id="${esc(o.id)}">🔔 #${o.num}${o.customerName ? " " + esc(o.customerName.length > 12 ? o.customerName.slice(0, 11) + "…" : o.customerName) : ""} · ready</button>`).join("")
+    + done.filter(o => o.status === "done").slice(0, 3).map(o => { const ok = o.prepMins <= targetMins(o); return `<button class="lv done ${ok ? "" : "lateDone"}" data-act="orderDetail" data-id="${esc(o.id)}">✓ #${o.num} · ${Math.round(o.prepMins)} min${ok ? "" : " late"}</button>`; }).join("")
     + (done.length ? `<span class="lv-s">Today: avg ${Math.round(avg)} min · ${Math.round(ontime / done.length * 100)}% on time</span>` : "");
 }
 A.fullscreen = () => { const el = document.documentElement; try { (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => toast("Full screen isn't allowed here")); } catch { toast("Full screen isn't allowed here"); } };
 A.sound = el => { soundOn = !soundOn; if (soundOn) { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); beep(); } catch { soundOn = false; toast("Sound isn't available on this device"); } } el.textContent = soundOn ? "🔔 Sound on" : "🔇 Sound off"; el.classList.toggle("on", soundOn); };
 function beep(){ if (!audioCtx) return; [0, .2, .4].forEach(d => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination); const t = audioCtx.currentTime + d; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.start(t); o.stop(t + .17); }); }
 let seenDone = null;
-function readyAlert(){ const d = todayOrders().filter(o => o.status === "done" && typeof o.prepMins === "number"); const ids = new Set(d.map(o => o.id));
+function readyAlert(){ const d = todayOrders().filter(o => (o.status === "ready" || o.status === "done") && typeof o.prepMins === "number"); const ids = new Set(d.map(o => o.id));
   if (seenDone && cur !== "kitchen") d.filter(o => !seenDone.has(o.id) && Date.now() - (o.statusAt || 0) < 120000).forEach(o => { toast(`✓ Order #${o.num}${o.customerName ? " " + o.customerName : ""} is ready — cooked in ${Math.round(o.prepMins)} min`); if (soundOn) beep(); });
   seenDone = ids; }
 function kitchenSound(){ readyAlert(); const ids = new Set(allOrders().filter(o => o.status === "new").map(o => o.id)); if (seenNew && soundOn && [...ids].some(id => !seenNew.has(id))) beep(); seenNew = ids; }
@@ -929,19 +964,19 @@ setInterval(() => { if (["kitchen","checkout","orders","transactions","home"].in
 setInterval(() => { if (cur === "kitchen") V.kitchen.update(); else if (cur === "checkout") renderLive(); else if (cur === "home") V.home.update(); }, 30000);
 
 /* ---------- ORDERS ---------- */
-let ordTab = "open", ordStaff = "", ordQ = "";
+let ordTab = "ready", ordStaff = "", ordQ = "";
 V.orders = { title: "Orders",
   actions: () => `<a class="ib teal" href="#checkout" aria-label="New order">${ico("plus")}</a>`,
   shell: () => `<div class="tabs" id="ordTabs"></div><div class="searchbox">${ico("search").replace("<svg", '<svg width="20" height="20" style="stroke:#6c7a89;fill:none;stroke-width:2"')}<input placeholder="Item, customer or order number" data-in="ordQ" value="${esc(ordQ)}"><select class="inp" style="padding:6px 8px;${(S().staff || []).length ? "" : "display:none"}" data-ch="ordStaff"><option value="">All salespeople</option>${(S().staff || []).map(s => `<option ${s === ordStaff ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div><div id="ordList"></div><div id="ordFoot" style="position:sticky;bottom:0;background:var(--navy);color:#fff;padding:12px 16px;font-weight:800"></div>`,
   update(){
-    const all = allOrders(), tabs = { open: ["Open", all.filter(isOpen)], kitchen: ["In kitchen", all.filter(inKitchen)], later: ["Pay later", D.unpaid.filter(o => o.payment === "later" && o.status !== "void")], all: ["All", all] };
+    const all = allOrders(), tabs = { ready: ["🔔 Ready to serve", all.filter(o => o.status === "ready")], open: ["To pay", all.filter(isOpen)], kitchen: ["In kitchen", all.filter(inKitchen)], later: ["Pay later", D.unpaid.filter(o => o.payment === "later" && o.status !== "void")], all: ["All", all] };
     $("#ordTabs").innerHTML = Object.entries(tabs).map(([k, [l, arr]]) => `<button class="${ordTab === k ? "on" : ""}" data-act="ordTab" data-t="${k}">${l}${k !== "all" ? ` (${arr.length})` : ""}</button>`).join("");
     let l = tabs[ordTab][1];
     if (ordStaff) l = l.filter(o => o.staff === ordStaff);
     if (ordQ) { const q = ordQ.toLowerCase(); l = l.filter(o => String(o.num) === q.replace("#", "") || (o.customerName || "").toLowerCase().includes(q) || o.items.some(i => i.name.toLowerCase().includes(q))); }
     const byDay = {}; l.forEach(o => (byDay[o.day] = byDay[o.day] || []).push(o));
     $("#ordList").innerHTML = l.length ? Object.keys(byDay).sort().reverse().map(d => `<div style="padding:16px 16px 6px;font-size:18px;font-weight:700;color:var(--slate)">${dnice(d)}</div><div class="card" style="margin:0 12px;border-radius:12px">${byDay[d].map(orderRow).join("")}</div>`).join("") + "<div style='height:16px'></div>"
-      : `<div class="empty">${ordTab === "open" ? "No open orders. Use “Save as open order” in Checkout for orders paid on collection." : "No orders here"}</div>`;
+      : `<div class="empty">${ordTab === "open" ? "Nothing waiting for payment. Phone and WhatsApp orders appear here until they’re paid." : "No orders here"}</div>`;
     const sales = l.filter(o => o.status !== "void");
     $("#ordFoot").innerHTML = `${tabs[ordTab][0]}<br><span style="font-weight:700">${gbp(sumT(sales))} from ${sales.length} order${sales.length === 1 ? "" : "s"}</span>`;
   }
@@ -1253,7 +1288,7 @@ V.analytics = { title: "Analytics",
       <div class="stat"><div class="l">Orders</div><div class="v">${sales.length}</div><div class="s">${days > 1 ? (sales.length / Math.max(1, days)).toFixed(1) + " a day" : "today"}</div></div>
       <div class="stat"><div class="l">Average sale</div><div class="v">${sales.length ? gbp(rev / sales.length) : "—"}</div></div>
       <div class="stat"><div class="l">Busiest hour</div><div class="v">${busy ? busy[0] + ":00" : "—"}</div><div class="s">${busy ? busy[1] + " orders" : ""}</div></div></div>
-      ${(() => { const dn = between(a, b).filter(o => o.status === "done" && typeof o.prepMins === "number"); if (!dn.length) return ""; const ok = dn.filter(o => o.prepMins <= targetMins(o)).length, avg = dn.reduce((s,o) => s + o.prepMins, 0) / dn.length, small = dn.filter(o => targetMins(o) === (+S().tSmall || 10)), big = dn.filter(o => targetMins(o) !== (+S().tSmall || 10)), av = l => l.length ? Math.round(l.reduce((s,o) => s + o.prepMins, 0) / l.length) + " min" : "—";
+      ${(() => { const dn = between(a, b).filter(o => (o.status === "done" || o.status === "ready") && typeof o.prepMins === "number"); if (!dn.length) return ""; const ok = dn.filter(o => o.prepMins <= targetMins(o)).length, avg = dn.reduce((s,o) => s + o.prepMins, 0) / dn.length, small = dn.filter(o => targetMins(o) === (+S().tSmall || 10)), big = dn.filter(o => targetMins(o) !== (+S().tSmall || 10)), av = l => l.length ? Math.round(l.reduce((s,o) => s + o.prepMins, 0) / l.length) + " min" : "—";
         return `<div class="card"><h3>Kitchen speed</h3><div class="body"><div class="grid2"><div class="stat ${ok / dn.length >= .8 ? "good" : "bad"}"><div class="l">On time</div><div class="v">${Math.round(ok / dn.length * 100)}%</div><div class="s">${ok} of ${dn.length} orders</div></div><div class="stat"><div class="l">Average cook time</div><div class="v">${Math.round(avg)} min</div></div><div class="stat"><div class="l">Up to ${gbp(+S().tSmallUpto || 20)} (target ${+S().tSmall || 10})</div><div class="v">${av(small)}</div></div><div class="stat"><div class="l">Over ${gbp(+S().tSmallUpto || 20)} (target ${+S().tBig || 15})</div><div class="v">${av(big)}</div></div></div></div></div>`; })()}
       <div class="card"><h3>${days <= 1 ? "Sales by hour" : "Sales by day"}</h3><div class="body">${barChart(timeData, { money: true, label: "sales over time" })}</div></div>
       <div class="card"><h3>Top products</h3>${Object.keys(items).length ? hbars(Object.entries(items).sort((x,y) => y[1][1] - x[1][1]).slice(0, 10).map(([n, [q, v]]) => [n, r2(v), q + " sold"]), true) : `<div class="empty">No sales in this period</div>`}</div>
